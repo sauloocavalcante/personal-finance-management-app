@@ -1,0 +1,9 @@
+[server]
+address = "localhost"
+showEmailPrompt = false
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false

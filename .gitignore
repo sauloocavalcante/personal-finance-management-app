@@ -1,0 +1,64 @@
+# Ambiente Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Testes e cobertura
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Dados financeiros pessoais, bancos e backups
+/data/
+/**/data/
+/backups/
+/**/backups/
+*.db
+*.sqlite
+*.sqlite3
+*.db-*
+*.sqlite-*
+*.bak
+*.bak-*
+*.backup
+*.dump
+
+# Extratos, faturas, importações e exportações
+*.csv
+*.tsv
+*.ofx
+*.qif
+*.xlsx
+*.xls
+*.xlsm
+*.ods
+*.pdf
+*.zip
+
+# Segredos e variáveis de ambiente
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+secrets.toml
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Logs e arquivos temporários
+*.log
+*.tmp
+*.swp
+*.swo
+*~
+
+# Sistema operacional e editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
