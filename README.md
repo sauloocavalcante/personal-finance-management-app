@@ -1,118 +1,182 @@
 # Finanças pessoais
 
-Controle financeiro de uso individual, rodando só na própria máquina.
-Python 3.12, Streamlit, SQLite, SQLAlchemy, Alembic, pandas, Plotly e pytest.
+Aplicação local para organizar gastos, cartões, contas, receitas, saldos e reembolsos. Desenvolvida com Python, Streamlit e SQLite; os dados ficam no próprio computador.
 
-- Histórico mensal, sem apagar nada
-- Dois cartões com ciclos diferentes, além de Pix, boleto, débito e dinheiro
-- Divisão de cada gasto entre pessoas, com reembolsos
-- "Quanto posso gastar", com a conta aberta linha por linha
-- Importação do CSV de fatura do Nubank, sem duplicar
-- Dashboards, backup automático e exportação CSV
+## Funcionalidades
 
-## Instalar
+- **Visão inicial:** compromissos do período, próximos vencimentos, faturas e valores a receber.
+- **Gastos:** lançamentos manuais por cartão de crédito, débito, Pix, boleto ou dinheiro; compras parceladas; descrição complementar; categoria e divisão entre pessoas.
+- **Faturas:** acompanhamento por cartão, fechamento e vencimento, pagamento, edição de datas e movimentação de lançamentos entre faturas.
+- **Contas:** controle de Pix, boletos e despesas recorrentes, inclusive contas fixas cobradas no cartão.
+- **Saldos e reservas:** registro de saldos por conta, histórico da evolução e valores reservados.
+- **Pessoas e reembolsos:** divisão de despesas, acompanhamento de cobranças e registro do que foi devolvido.
+- **Receitas:** cadastro de fontes e confirmação dos recebimentos. Previsões não são contabilizadas como dinheiro recebido.
+- **Dashboards:** evolução mensal, categorias, estabelecimentos, pessoas, métodos de pagamento e orçamento versus realizado.
+- **Balanço pessoal:** comparação entre receitas efetivamente recebidas e despesas efetivamente pagas.
+- **Importação de fatura Nubank:** prévia antes de gravar, conciliação com lançamentos existentes, prevenção de duplicatas e regras para sugerir nome/categoria de estabelecimentos.
+- **Exportação e backup:** exportação dos dados em CSV e cópias automáticas do banco SQLite.
+
+## Requisitos
+
+- Python 3.12
+- Linux, macOS ou Windows
+
+As dependências e versões estão em `requirements.txt`.
+
+## Instalação
+
+Na raiz do projeto, execute:
 
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
+python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-## Rodar
+No Windows, ative o ambiente com:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+## Executar
+
+Com o ambiente virtual ativado:
 
 ```bash
-source .venv/bin/activate
 streamlit run app.py
 ```
 
-O app escuta só em `localhost` e não envia estatísticas de uso.
-Não há login: qualquer pessoa com acesso à sua conta do computador vê os dados.
+Abra no navegador o endereço local informado pelo Streamlit (normalmente `http://localhost:8501`). A aplicação está configurada para escutar em `localhost`.
 
-## Demonstração (dados fictícios)
+Na primeira execução, o sistema cria o diretório `data/`, inicializa o banco e aplica automaticamente as migrações do Alembic. Os cadastros iniciais também são criados quando necessário.
+
+## Banco de dados
+
+Por padrão, os dados são armazenados em:
+
+```text
+data/financas.db
+```
+
+É possível apontar a aplicação para outro arquivo SQLite com a variável `FINANCAS_DB`. Isso é útil para testes e demonstrações:
+
+```bash
+FINANCAS_DB=data/demo.db streamlit run app.py
+```
+
+No Windows PowerShell:
+
+```powershell
+$env:FINANCAS_DB = "data/demo.db"
+streamlit run app.py
+```
+
+> **Atenção:** não apague, compartilhe ou envie o banco real. Ele contém informações financeiras pessoais. A variável `FINANCAS_DB` deve apontar para um banco separado quando for testar ou demonstrar o sistema.
+
+## Demonstração com dados fictícios
+
+O script `seed_demo.py` cria um banco de demonstração com pessoas, contas, cartões, compras e movimentações fictícias. Ele não deve ser usado para popular o banco real.
 
 ```bash
 python seed_demo.py
 FINANCAS_DB=data/demo.db streamlit run app.py
 ```
 
-## Testar
+O script recria `data/demo.db` ao ser executado. Não use esse nome para armazenar dados reais.
+
+## Testes
+
+Com as dependências instaladas:
 
 ```bash
 pytest
 ```
 
+Os testes usam banco isolado e não devem alterar `data/financas.db`.
+
 ## Backup e restauração
 
-- A cada vez que o servidor inicia, o banco é copiado para `data/backups/`
-  antes de qualquer migração. Ficam os 10 mais recentes.
-- Em Configurações > Dados há "Fazer backup agora" e a exportação CSV.
-- Para restaurar: pare o app e copie o backup por cima do banco, por exemplo
-  `cp data/backups/financas_AAAAMMDD_HHMMSS_ffffff.db data/financas.db`.
-- Os backups ficam no mesmo disco. Guarde uma cópia em outro lugar de vez em quando.
+- Ao iniciar o servidor, o aplicativo tenta criar uma cópia do banco antes de aplicar migrações.
+- Os backups automáticos ficam em `data/backups/`; são mantidas as 10 cópias mais recentes.
+- Também é possível solicitar um backup manual em **Configurações**.
+- A página **Configurações** permite exportar os dados em CSV. O arquivo exportado contém informações pessoais e deve ser tratado como confidencial.
 
-## Antes de publicar no GitHub
+Para restaurar um backup:
 
-`data/`, bancos, CSVs, planilhas e zips estão no `.gitignore`. Confira com
-`git status` antes do primeiro commit e mostre o projeto só com o `seed_demo.py`.
+1. Pare o Streamlit.
+2. Faça uma cópia de segurança do banco atual, se ele ainda existir.
+3. Copie o arquivo de backup desejado para `data/financas.db`.
+4. Inicie novamente o aplicativo.
 
-## Arquitetura
+Exemplo no Linux:
 
-Fluxo: página -> serviço -> banco. Os serviços não importam o Streamlit.
+```bash
+cp data/backups/NOME_DO_BACKUP.db data/financas.db
+```
 
-| Pasta / arquivo | Conteúdo |
-|---|---|
-| `pages/` | só interface |
-| `services/faturas.py` | ciclo dos cartões |
-| `services/gastos.py` | compras, parcelas e rateio |
-| `services/recorrencias.py` | contas fixas |
-| `services/periodo.py` | o que está comprometido agora |
-| `services/disponivel.py` | quanto posso gastar |
-| `services/pessoas.py` | a receber e reembolsos |
-| `services/saldo.py` | registros de saldo |
-| `services/importacao.py` | CSV do Nubank |
-| `services/relatorios.py` | dashboards e despesas efetivamente pagas do balanço pessoal |
-| `services/backup.py`, `exportacao.py` | segurança dos dados |
-| `db/` | modelos, sessão e migrações |
+Os backups ficam no mesmo disco do banco. Para se proteger contra falha ou perda do computador, mantenha também uma cópia em outro local seguro.
 
-Dinheiro é sempre um inteiro em centavos; datas são gravadas em ISO.
+## Importação de faturas do Nubank
 
-Mudou um modelo? `alembic revision --autogenerate -m "o que mudou"`.
-A migração é aplicada quando o app inicia.
+A importação espera um CSV UTF-8 com as colunas `date`, `title` e `amount`.
 
-## Regras
+- Datas aceitas: `AAAA-MM-DD` ou `DD/MM/AAAA`.
+- Valores aceitos: decimal com ponto (por exemplo `1234.56`) ou formato brasileiro (por exemplo `1.234,56`).
+- O título pode identificar parcelas no formato `Nome da loja - Parcela 2/3`.
+- A prévia classifica linhas novas, já importadas e possíveis correspondências com compras ou contas existentes. Revise as decisões antes de confirmar.
+- Pagamentos de fatura e descrições reconhecidas como saldo da fatura anterior são ignorados para não virarem despesas.
+- Linhas idênticas são conciliadas por ocorrência, evitando duplicação ao importar o mesmo arquivo novamente sem descartar compras legítimas repetidas.
+- Regras de estabelecimento podem sugerir um nome amigável e uma categoria.
 
-**Cartões e parcelas**
-- Compra no dia do fechamento ou depois vai para a fatura seguinte.
-- A sobra de centavos das parcelas vai na primeira.
-- Mudar o fechamento recoloca compras manuais não pagas; importadas e movidas à mão ficam.
-- O vencimento editado precisa continuar no mesmo mês.
-- Compra em andamento: informa-se a parcela; o total é a soma das que faltam.
-- Só dá para marcar fatura como paga depois que ela fecha.
-- Lançamento retroativo em fatura paga entra como pago.
+A importação disponível é específica para o formato esperado do Nubank. Outros bancos e carteiras digitais ainda não têm importador próprio.
 
-**Fora do cartão e contas fixas**
-- Débito e dinheiro nascem pagos; Pix também, salvo se agendado; boleto nasce pendente.
-- Conta fixa pode ser no crédito (o dia é o da cobrança) e nunca nasce paga.
-- Contas fixas são lançadas para o mês atual e os 2 seguintes; um mês excluído não volta.
+## Organização do projeto
 
-**A receber e disponível**
-- A receber: o que já entrou em fatura ou venceu (pago ou não), menos os reembolsos.
-- Valor negativo (pagou adiantado) é descontado também do "garantido".
-- Pagar ou receber não altera o saldo: registre um saldo novo.
+```text
+.
+├── app.py                  # Entrada e navegação do Streamlit
+├── pages/                  # Telas da aplicação
+├── services/               # Regras de negócio e relatórios
+├── db/
+│   ├── models.py            # Modelos SQLAlchemy
+│   ├── session.py           # Conexão e migrações
+│   └── migrations/          # Histórico Alembic
+├── tests/                  # Testes automatizados
+├── seed_demo.py            # Geração de dados fictícios
+├── requirements.txt        # Dependências
+└── README.md
+```
 
-**Dashboards e balanço pessoal**
-- O dashboard geral oferece visões por consumo e vencimento; Vencimento é o padrão.
-- O orçamento é comparado com o meu gasto.
-- O balanço pessoal usa recebimentos confirmados na data em que entraram.
-- Despesas fora do cartão usam a data de pagamento do lançamento.
-- Despesas no crédito usam a data de pagamento da fatura e a parte de cada pessoa; a fatura não é somada como uma despesa adicional.
-- Previsões de receita não entram nem são exibidas no balanço pessoal.
+O fluxo principal é **página → serviço → banco**. As regras de negócio ficam em `services/`, separadas da interface. Valores monetários são armazenados como inteiros em centavos; datas são persistidas no SQLite.
 
-## Limitações conhecidas
+### Criar uma migração
 
-- O formato do CSV do Nubank ainda não foi conferido com um arquivo real
-  (assume date `AAAA-MM-DD`, valor com ponto, `Parcela X/Y`, `Pagamento recebido`).
-- Sem importador do Mercado Pago (falta um arquivo de exemplo).
-- Excluir um lançamento só é possível entre os 15 últimos, em Novo gasto.
-- Parcela futura com dinheiro reservado que a pessoa pague adiantado é
-  descontada duas vezes do disponível.
+Depois de alterar os modelos em `db/models.py`, gere e revise uma migração:
+
+```bash
+alembic revision --autogenerate -m "descricao_da_alteracao"
+```
+
+A aplicação das migrações pendentes ocorre automaticamente na inicialização do app. Revise sempre o arquivo gerado antes de usar em um banco com dados importantes.
+
+## Privacidade e segurança
+
+- A aplicação é destinada ao uso local e não possui autenticação de usuários.
+- Qualquer pessoa com acesso à sua conta do sistema operacional pode acessar os dados locais.
+- As estatísticas de uso do Streamlit estão desativadas.
+- O `.gitignore` exclui o banco, backups, extratos, faturas, exportações, arquivos de ambiente e outros dados potencialmente sensíveis. Confira o `git status` antes de publicar alterações.
+- Não coloque dados reais no `seed_demo.py`, em testes, capturas de tela ou no repositório.
+
+## Regras importantes do sistema
+
+- Valores monetários são tratados em centavos, sem cálculos com `float`.
+- Compras no dia do fechamento do cartão ou depois entram na fatura seguinte.
+- O restante de centavos na divisão de parcelas é aplicado à primeira parcela.
+- Alterar o fechamento reposiciona compras manuais ainda não pagas; compras importadas ou movidas manualmente preservam sua fatura.
+- O vencimento de uma fatura editada deve permanecer no mesmo mês de referência.
+- Débito e dinheiro são registrados como pagos; Pix também, exceto quando agendado; boleto começa pendente.
+- Contas recorrentes são geradas para o mês atual e os dois meses seguintes. Um mês excluído não é recriado automaticamente.
+- Registrar pagamento ou recebimento não atualiza o saldo das contas automaticamente: registre um novo saldo em **Saldos e reservas**.
+- O balanço pessoal considera recebimentos confirmados e despesas pagas, sem somar o pagamento da fatura novamente como despesa.
